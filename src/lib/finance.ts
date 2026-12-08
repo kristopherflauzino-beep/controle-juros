@@ -186,6 +186,19 @@ export function allocatePartialPaymentCents(items: { id: string; balanceCents: n
   return allocations;
 }
 
+export function allocateDiscountCents(items: { id: string; balanceCents: number }[], discountCents: number) {
+  const total = items.reduce((sum, item) => sum + item.balanceCents, 0);
+  if (!Number.isSafeInteger(discountCents) || discountCents <= 0 || discountCents > total) throw new Error("Desconto inválido");
+  let left = discountCents;
+  const allocations = new Map<string, number>();
+  for (const item of items) {
+    const allocated = Math.min(left, item.balanceCents);
+    if (allocated > 0) allocations.set(item.id, allocated);
+    left -= allocated;
+  }
+  return allocations;
+}
+
 export function monthlyInstallmentTotal(agreements: MonthlyAgreement[], clientId: string, month: string, referenceDate: Date | string = new Date()) {
   return agreements.filter(agreement => agreement.clientId === clientId).reduce((total, agreement) => {
     return total + agreement.installments.reduce((sum, installment) => {

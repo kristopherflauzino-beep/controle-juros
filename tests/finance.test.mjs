@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { agreementTableFromTotal, allocatePartialPaymentCents, capitalizedInstallmentCents, clientOutstandingCents, dailyInterest, dailyInterestBalanceAfterPartialPayment, flatProgressiveTable, monthlyDailyInterestSummary, monthlyDueDate, monthlyInstallmentTotal, overdueDailyInterest, reportAgreementInstallmentValue, reportInstallmentValue, rescheduleTable } from "../src/lib/finance.ts";
+import { agreementTableFromTotal, allocateDiscountCents, allocatePartialPaymentCents, capitalizedInstallmentCents, clientOutstandingCents, dailyInterest, dailyInterestBalanceAfterPartialPayment, flatProgressiveTable, monthlyDailyInterestSummary, monthlyDueDate, monthlyInstallmentTotal, overdueDailyInterest, reportAgreementInstallmentValue, reportInstallmentValue, rescheduleTable } from "../src/lib/finance.ts";
 
 const closeTo = (actual, expected, tolerance = 1e-10) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} deveria ser ${expected}`);
+
+test("desconto abate parcelas antigas do mês em centavos e admite quitação integral", () => {
+  const installments = [{ id: "primeira", balanceCents: 5000 }, { id: "segunda", balanceCents: 7000 }];
+  assert.deepEqual([...allocateDiscountCents(installments, 6000)], [["primeira", 5000], ["segunda", 1000]]);
+  assert.deepEqual([...allocateDiscountCents(installments, 12000)], [["primeira", 5000], ["segunda", 7000]]);
+  assert.throws(() => allocateDiscountCents(installments, 12001));
+});
+
+test("juros diário após desconto incide na nova base a partir do dia seguinte", () => {
+  const before = overdueDailyInterest(100, 2, "2026-11-20T12:00:00Z", "2026-11-19T12:00:00Z", "2026-11-22T12:00:00Z").updatedAmount;
+  const discounted = Math.round(before * 100) / 100 - 30;
+  closeTo(overdueDailyInterest(discounted, 2, "2026-11-22T12:00:00Z", "2026-11-19T12:00:00Z", "2026-11-22T12:00:00Z").updatedAmount, discounted);
+  closeTo(overdueDailyInterest(discounted, 2, "2026-11-22T12:00:00Z", "2026-11-19T12:00:00Z", "2026-11-23T12:00:00Z").updatedAmount, discounted * 1.02);
+});
 
 test("juros diário é composto, preciso e determinístico", () => {
   const start = "2026-09-22T12:00:00.000Z";

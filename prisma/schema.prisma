@@ -114,6 +114,7 @@ model Agreement {
   dailyInterestBaseAmount Decimal?     @db.Decimal(14, 2)
   installments       Installment[]
   partialPayments    PartialPayment[]
+  discounts          InstallmentDiscount[]
   dailyInterestLogs  DailyInterestLog[]
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
@@ -142,7 +143,9 @@ model Installment {
   balance      Decimal   @db.Decimal(14, 2)
   dueDate      DateTime
   paid         Boolean   @default(false)
+  settledByDiscount Boolean @default(false)
   partialPayments PartialPayment[]
+  discounts    InstallmentDiscount[]
   @@unique([agreementId, number])
   @@index([rescheduledIntoId])
 }
@@ -154,6 +157,21 @@ model PartialPayment {
   agreement     Agreement   @relation(fields: [agreementId], references: [id], onDelete: Cascade)
   installmentId String
   installment   Installment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+  amount        Decimal     @db.Decimal(14, 2)
+  createdAt     DateTime    @default(now())
+
+  @@unique([operationId, installmentId])
+  @@index([agreementId, createdAt])
+}
+
+model InstallmentDiscount {
+  id            String      @id @default(cuid())
+  operationId   String
+  agreementId   String
+  agreement     Agreement   @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  installmentId String
+  installment   Installment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+  adminUserId   String
   amount        Decimal     @db.Decimal(14, 2)
   createdAt     DateTime    @default(now())
 

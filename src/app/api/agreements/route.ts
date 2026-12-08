@@ -21,12 +21,12 @@ export async function GET(req: NextRequest) {
         notes: true, dailyInterestActive: true, dailyInterestRate: true,
         dailyInterestStartedAt: true, dailyInterestBaseAmount: true,
         client: { select: { user: { select: { name: true, email: true } } } },
-        installments: { select: { id: true, number: true, amount: true, remainingAmount: true, rescheduledIntoId: true, rescheduledAt: true, rescheduledAmount: true, dailyInterestActive: true, dailyInterestPaused: true, dailyInterestRate: true, dailyInterestStartedAt: true, dailyInterestBaseAmount: true, dailyInterestCarried: true, interest: true, amortization: true, balance: true, dueDate: true, paid: true, partialPayments: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } } }, orderBy: { number: "asc" } }
+        installments: { select: { id: true, number: true, amount: true, remainingAmount: true, rescheduledIntoId: true, rescheduledAt: true, rescheduledAmount: true, dailyInterestActive: true, dailyInterestPaused: true, dailyInterestRate: true, dailyInterestStartedAt: true, dailyInterestBaseAmount: true, dailyInterestCarried: true, interest: true, amortization: true, balance: true, dueDate: true, paid: true, settledByDiscount: true, discounts: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } }, partialPayments: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } } }, orderBy: { number: "asc" } }
       },
       orderBy: { dueDate: "asc" }
     }));
   }
-  return NextResponse.json(await prisma.agreement.findMany({ where, include: { client: { include: { user: { select: { name: true, email: true } } } }, installments: { include: { partialPayments: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } } }, orderBy: { number: "asc" } } }, orderBy: { dueDate: "asc" } }));
+  return NextResponse.json(await prisma.agreement.findMany({ where, include: { client: { include: { user: { select: { name: true, email: true } } } }, installments: { include: { discounts: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } }, partialPayments: { select: { amount: true, createdAt: true }, orderBy: { createdAt: "asc" } } }, orderBy: { number: "asc" } } }, orderBy: { dueDate: "asc" } }));
 }
 export async function POST(req: NextRequest) {
   const auth = await requireSession(req, "ADMIN"); if (auth.error) return auth.error;

@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest) {
               await tx.installment.update({ where: { id: item.id }, data: { paid: true, remainingAmount: value / 100, dailyInterestActive: false, dailyInterestPaused: false, dailyInterestStartedAt: null, dailyInterestBaseAmount: null } });
             } else openCents += Math.round(Number(item.remainingAmount ?? item.amount) * 100);
           }
-          const previouslyReceived = agreement.receivedAmount == null ? agreement.installments.filter(item => item.paid).reduce((sum, item) => sum + Math.round(Number(item.remainingAmount ?? item.amount) * 100), 0) : Math.round(Number(agreement.receivedAmount) * 100);
+          const previouslyReceived = agreement.receivedAmount == null ? agreement.installments.filter(item => item.paid && !item.settledByDiscount).reduce((sum, item) => sum + Math.round(Number(item.remainingAmount ?? item.amount) * 100), 0) : Math.round(Number(agreement.receivedAmount) * 100);
           await tx.agreement.update({ where: { id: agreementId }, data: { openAmount: openCents / 100, receivedAmount: (previouslyReceived + paidCents) / 100, status: openCents === 0 ? "PAID" : agreement.status } });
           continue;
         }
@@ -42,7 +42,7 @@ export async function PATCH(req: NextRequest) {
             }
             await tx.agreement.update({ where: { id: agreementId }, data: {
               openAmount: openCents / 100,
-              receivedAmount: agreement.installments.filter(item => item.paid).reduce((sum, item) => sum + Number(item.amount), 0) + paidCents / 100,
+              receivedAmount: agreement.installments.filter(item => item.paid && !item.settledByDiscount).reduce((sum, item) => sum + Number(item.amount), 0) + paidCents / 100,
               status: openCents === 0 ? "PAID" : agreement.status,
               ...(agreement.dailyInterestActive && agreement.dailyInterestStartedAt ? { dailyInterestActive: openCents > 0, dailyInterestBaseAmount: openCents ? openCents / 100 : null, dailyInterestStartedAt: openCents ? now : null } : {}),
             } });

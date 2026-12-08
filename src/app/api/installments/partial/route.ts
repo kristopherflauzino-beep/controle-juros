@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
             await tx.partialPayment.create({ data: { operationId, agreementId: agreement.id, installmentId: item.id, amount: allocated / 100 } });
           }
           const previouslyReceived = agreement.receivedAmount == null
-            ? agreement.installments.filter(item => item.paid).reduce((sum, item) => sum + cents(Number(item.remainingAmount ?? item.amount)), 0)
+            ? agreement.installments.filter(item => item.paid && !item.settledByDiscount).reduce((sum, item) => sum + cents(Number(item.remainingAmount ?? item.amount)), 0)
             : cents(Number(agreement.receivedAmount));
           await tx.agreement.update({ where: { id: agreement.id }, data: { openAmount: openCents / 100, receivedAmount: (previouslyReceived + receivedCents) / 100, status: openCents === 0 ? "PAID" : agreement.status } });
           continue;
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
           }
         }
         const previouslyReceived = agreement.receivedAmount == null
-          ? agreement.installments.filter(item => item.paid).reduce((sum, item) => sum + cents(Number(item.amount)), 0)
+          ? agreement.installments.filter(item => item.paid && !item.settledByDiscount).reduce((sum, item) => sum + cents(Number(item.amount)), 0)
           : cents(Number(agreement.receivedAmount));
         await tx.agreement.update({ where: { id: agreement.id }, data: {
           openAmount: openCents / 100,
